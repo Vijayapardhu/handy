@@ -53,6 +53,14 @@ extension CampusName on Campus {
   /// password. The others do, and that login is the identity check.
   bool get usesPortalLogin =>
       this == Campus.aec || this == Campus.acet || this == Campus.agbs;
+
+  /// Whether Handy signs this campus in on the phone itself, inside a headless
+  /// WebView that outlasts the portal's Turnstile.
+  ///
+  /// AUS again — the one campus [usesPortalLogin] excludes. The extension was
+  /// the only way through for them; a WebView is a real browser engine too,
+  /// so it passes the same challenge and removes the laptop step entirely.
+  bool get usesWebViewLogin => this == Campus.aus;
 }
 
 final _admissionNo = RegExp(r'^AUS\d{2}-\d+$');

@@ -8,6 +8,7 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 import 'data/app_state.dart';
+import 'data/aus_sync.dart';
 import 'data/background_codeforge.dart';
 import 'data/background_sync.dart';
 import 'data/hub.dart';
@@ -31,6 +32,7 @@ late final Push push;
 late final StudyTimer studyTimer;
 late final Updates updates;
 late final PortalAuth portalAuth;
+late final AusSync ausSync;
 late final Hub hub;
 final settings = AppSettings();
 
@@ -75,6 +77,7 @@ Future<void> main() async {
   repository = Repository(FirebaseFirestore.instance, FirebaseAuth.instance);
   updates = Updates(FirebaseFirestore.instance);
   portalAuth = PortalAuth();
+  ausSync = AusSync();
   hub = Hub();
   final localNotifications = FlutterLocalNotificationsPlugin();
   reminders = Reminders(localNotifications);

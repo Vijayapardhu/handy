@@ -62,6 +62,7 @@ class Subject {
     required this.facultyName,
     this.facultyId = '',
     this.targetAttendance,
+    this.portalCode = '',
   });
 
   final String id;
@@ -71,20 +72,14 @@ class Subject {
   final String facultyName;
 
   /// Which lecturer, as the portal numbers them.
-  ///
-  /// Carried because it is half of what identifies a *class* rather than a
-  /// subject: two students on the same timetable taking the same elective sit
-  /// in different rooms with different reps, and only this tells them apart.
   final String facultyId;
 
   /// This subject's own minimum, when it has been given one.
-  ///
-  /// Null is the normal answer and means "whatever the college requires" — the
-  /// caller resolves it against the college config rather than this defaulting
-  /// to 75, because a subject that quietly claimed a target it had not been
-  /// given would be indistinguishable from one that really had it. See
-  /// AppState.targetFor, which mirrors subjectService.ts.
   final double? targetAttendance;
+
+  /// The actual portal subject code (e.g. "2501UC13"), distinct from [code]
+  /// which is a slugified display name used as the Firestore doc ID suffix.
+  final String portalCode;
 
   factory Subject.fromMap(String id, Map<String, dynamic> d) => Subject(
         id: id,
@@ -94,7 +89,24 @@ class Subject {
         facultyName: d['facultyName'] as String? ?? '',
         facultyId: d['facultyId'] as String? ?? '',
         targetAttendance: (d['targetAttendance'] as num?)?.toDouble(),
+        portalCode: d['portalCode'] as String? ?? '',
       );
+
+  /// Returns a display string like "2501UC13-Employability Skills - II",
+  /// combining the portal subject code with the full name.  Falls back to
+  /// whichever field is available, or 'Class' when both are empty.
+  static String displayName(
+    Subject? subject, {
+    String fallbackName = '',
+    String fallbackCode = '',
+  }) {
+    final code = (subject?.portalCode ?? fallbackCode).trim();
+    final name = (subject?.name ?? fallbackName).trim();
+    if (code.isNotEmpty && name.isNotEmpty) return '$code-$name';
+    if (name.isNotEmpty) return name;
+    if (code.isNotEmpty) return code;
+    return 'Class';
+  }
 }
 
 /// Running totals per subject. The portal publishes only these — never which

@@ -39,6 +39,44 @@ class Repository {
     );
   }
 
+  /// Creates a Handy account for a student who has no account yet.
+  ///
+  /// Uses the same synthetic email and default password the web app and
+  /// extension use, so the student can later sign in from any client.
+  Future<void> createAccount(String rollNumber, String password) async {
+    final cred = await _auth.createUserWithEmailAndPassword(
+      email: emailForRoll(rollNumber),
+      password: password,
+    );
+    await _ensureStudentStub(cred.user!.uid, rollNumber);
+  }
+
+  /// Creates the minimal student stub the security rules require at create
+  /// time. Idempotent: if the doc already exists, this is a no-op.
+  Future<void> _ensureStudentStub(String uid, String rollNumber) async {
+    final ref = _db.collection('students').doc(uid);
+    final existing = await ref.get();
+    if (existing.exists) return;
+    final now = DateTime.now().toIso8601String();
+    await ref.set({
+      'id': uid,
+      'uid': uid,
+      'rollNumber': rollNumber,
+      'name': '',
+      'email': emailForRoll(rollNumber),
+      'department': '',
+      'course': '',
+      'year': 0,
+      'section': '',
+      'semesterId': '',
+      'collegeId': '',
+      'photoUrl': null,
+      'profileComplete': false,
+      'createdAt': now,
+      'updatedAt': now,
+    });
+  }
+
   Future<void> signOut() => _auth.signOut();
 
   Stream<Student?> watchStudent() => _db.collection('students').doc(_uid).snapshots().map(

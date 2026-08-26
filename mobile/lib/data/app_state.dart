@@ -138,25 +138,26 @@ class AppState extends ChangeNotifier {
       await _unreadSub?.cancel();
 
       _studentSub = repository.watchStudent().listen((s) async {
-        student = s;
-        if (s != null && s.semesterId.isNotEmpty) {
-          // Subjects, summaries and the timetable all hang off the student's
-          // semester, so they can't be fetched until it arrives.
-          final results = await Future.wait([
-            repository.subjects(s.semesterId),
-            repository.summaries(),
-            repository.timetableEntries(s.semesterId),
-            repository.collegeConfig(s.collegeId),
-          ]);
-          subjects = results[0] as List<Subject>;
-          summaries = results[1] as List<AttendanceSummary>;
-          entries = results[2] as List<TimetableEntry>;
-          config = results[3] as CollegeConfig;
-          await _afterDataChanged();
-          // Deliberately not awaited: CodeForge is a second college system
-          // reached over the network, and Today should not wait on it to show
-          // a student their own attendance. It fills in when it arrives.
-          unawaited(loadCodeForge());
+        try {
+          student = s;
+          if (s != null && s.semesterId.isNotEmpty) {
+            // Subjects, summaries and the timetable all hang off the student's
+            // semester, so they can't be fetched until it arrives.
+            final results = await Future.wait([
+              repository.subjects(s.semesterId),
+              repository.summaries(),
+              repository.timetableEntries(s.semesterId),
+              repository.collegeConfig(s.collegeId),
+            ]);
+            subjects = results[0] as List<Subject>;
+            summaries = results[1] as List<AttendanceSummary>;
+            entries = results[2] as List<TimetableEntry>;
+            config = results[3] as CollegeConfig;
+            await _afterDataChanged();
+            unawaited(loadCodeForge());
+          }
+        } catch (e) {
+          // Silently handle errors in student listener
         }
         loading = false;
         notifyListeners();
@@ -207,6 +208,8 @@ class AppState extends ChangeNotifier {
     // college is being asked, otherwise the gesture looks finished and the
     // numbers change a moment later on their own.
     await portalAuth.resyncIfDue();
+    // AUS students sync from the phone itself; same gating, different path.
+    await ausSync.resyncIfDue();
 
     final results = await Future.wait([
       repository.subjects(s.semesterId),

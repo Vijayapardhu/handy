@@ -233,7 +233,7 @@ class DeadlineDetailScreen extends StatelessWidget {
                 _EditRow(
                   icon: HugeIcons.strokeRoundedBookOpen01,
                   label: 'Subject',
-                  value: subject?.name ?? 'Not tied to a subject',
+                  value: Subject.displayName(subject, fallbackName: 'Not tied to a subject'),
                   onTap: () => _pickSubject(context, task, state),
                   onClear: task.subjectId == null
                       ? null

@@ -319,6 +319,7 @@ class ProfileScreen extends StatelessWidget {
               // leaving a credential for someone else's system in the keystore
               // is not signing out.
               portalAuth.forget();
+              ausSync.forget();
               repository.signOut();
             },
             child: const Text('Sign out'),

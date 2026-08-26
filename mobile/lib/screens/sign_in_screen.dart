@@ -1,6 +1,8 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/aus_sync.dart';
 import '../data/portal_auth.dart';
 import '../data/repository.dart';
 import '../logic/campus.dart';
@@ -42,9 +44,14 @@ class _SignInScreenState extends State<SignInScreen> {
   Campus? get _campus =>
       _chosenCampus ?? detectCampus(_roll.text) ?? fallbackCampus(_roll.text);
 
-  /// AEC, ACET and AGBS sign in against their own portal, so they type that
-  /// password rather than a Handy one.
+  /// AEC, ACET and AGBS sign in against their own portal via Handy's server,
+  /// so they type that password rather than a Handy one.
   bool get _portalMode => _campus?.usesPortalLogin ?? false;
+
+  /// AUS signs in on the phone itself, through a headless WebView. The
+  /// password stays optional: a student whose account already exists (created
+  /// by an earlier sync) can still sign in with just the roll number.
+  bool get _webViewMode => _campus?.usesWebViewLogin ?? false;
 
   /// The campus question only appears when nothing — detection or the AGBS
   /// fallback — could place the roll. In practice that is an AUS-shaped roll
@@ -59,9 +66,26 @@ class _SignInScreenState extends State<SignInScreen> {
   @override
   void initState() {
     super.initState();
-    // The campus is read off the roll number as it is typed, so the password
-    // field appears without anyone choosing a campus from a list.
     _roll.addListener(() => setState(() {}));
+    _loadSavedCredentials();
+  }
+
+  /// Pre-fill the sign-in form with saved AUS portal credentials, and
+  /// auto-submit if both roll and password are available so the student
+  /// lands straight on Today without typing anything.
+  Future<void> _loadSavedCredentials() async {
+    final roll = await ausSync.savedRoll;
+    final password = await ausSync.savedPassword;
+    if (roll != null && roll.isNotEmpty) {
+      _roll.text = roll;
+      if (password != null && password.isNotEmpty) {
+        _password.text = password;
+        // Auto-submit after the first frame so the UI has built.
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) _submit();
+        });
+      }
+    }
   }
 
   @override
@@ -104,20 +128,56 @@ class _SignInScreenState extends State<SignInScreen> {
       return;
     }
 
+    // AUS: the college portal is the authority here too, but the check runs
+    // in a headless WebView on this phone. An empty password falls through to
+    // the plain Handy account sign-in, which still works for a student whose
+    // account was created by an earlier sync.
+    if (_webViewMode && _password.text.isNotEmpty) {
+      try {
+        await ausSync.signInAndSync(
+          rollNumber: roll,
+          password: _password.text,
+        );
+      } on AusAuthException catch (error) {
+        setState(() => _error = error.message);
+      } on FirebaseAuthException catch (e) {
+        setState(() => _error = e.code == 'invalid-credential' || e.code == 'wrong-password'
+            ? 'That Handy password does not match. Use "I set my own password" below.'
+            : 'Something went wrong. Check your connection and try again.');
+      } catch (_) {
+        setState(() => _error = 'Something went wrong. Check your connection and try again.');
+      } finally {
+        if (mounted) setState(() => _busy = false);
+      }
+      return;
+    }
+
     final password = _password.text.isEmpty ? Repository.defaultPassword : _password.text;
 
     try {
       await repository.signIn(roll, password);
     } catch (e) {
       final text = e.toString();
+      final isNotFound = text.contains('user-not-found');
       final badCredential = text.contains('invalid-credential') ||
           text.contains('wrong-password') ||
-          text.contains('user-not-found');
+          isNotFound;
+
+      if (isNotFound) {
+        try {
+          await repository.createAccount(roll, password);
+          await repository.signIn(roll, password);
+          return;
+        } catch (_) {
+          // Fall through to the generic error below.
+        }
+      }
+
       setState(() {
         // Firebase collapses "no such account" and "wrong password" into one
         // code, so this can't claim to know which — it names both.
         _error = badCredential
-            ? 'Could not sign in. Check the roll number — and if you have never synced from your laptop, there is no account yet.'
+            ? 'Could not sign in. Check the roll number.'
             : 'Something went wrong. Check your connection and try again.';
       });
     } finally {
@@ -232,6 +292,35 @@ class _SignInScreenState extends State<SignInScreen> {
                     ),
                   ],
 
+                  if (_webViewMode) ...[
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _password,
+                      obscureText: _obscure,
+                      textInputAction: TextInputAction.done,
+                      decoration: InputDecoration(
+                        labelText: 'College portal password (optional)',
+                        suffixIcon: IconButton(
+                          onPressed: () => setState(() => _obscure = !_obscure),
+                          icon: AppIcon(
+                            _obscure ? HugeIcons.strokeRoundedView : HugeIcons.strokeRoundedViewOff,
+                            size: 20,
+                          ),
+                          tooltip: _obscure ? 'Show password' : 'Hide password',
+                        ),
+                      ),
+                      onSubmitted: (_) => _submit(),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Enter it once and Handy signs in to the college portal itself, '
+                      'creates your account and keeps your attendance fresh. The password '
+                      'is checked against the college and kept only on this phone — never '
+                      'on our servers. Leave it empty if you already have a Handy password.',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
+
                   if (_showPasswordField && !_portalMode) ...[
                     const SizedBox(height: 12),
                     TextField(
@@ -306,7 +395,9 @@ class _SignInScreenState extends State<SignInScreen> {
                         // The extension is a laptop step these students do not
                         // need, so telling them to go and do it would be wrong.
                         ? 'Signing in checks your roll number and password against the college portal. If they are right, your Handy account is created there and then.'
-                        : 'No account yet? Install Handy College Sync on your laptop and open your Campus Connect profile — the account creates itself.',
+                        : _webViewMode
+                            ? 'Signing in runs inside Handy on this phone — no laptop step, and nothing extra to install.'
+                            : 'No account yet? Install Handy College Sync on your laptop and open your Campus Connect profile — the account creates itself.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 12.5, height: 1.5, color: muted),
                   ),

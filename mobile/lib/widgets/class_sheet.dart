@@ -68,7 +68,7 @@ class _ClassSheet extends StatelessWidget {
         controller: controller,
         padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
         children: [
-          Text(subject?.name ?? 'Class', style: Theme.of(context).textTheme.headlineMedium),
+          Text(Subject.displayName(subject, fallbackName: entry.subjectName, fallbackCode: entry.subjectCode), style: Theme.of(context).textTheme.headlineMedium),
           const SizedBox(height: 6),
           Text(
             '${block.startTime} – ${block.endTime} · ${_periods(block)}',
@@ -106,7 +106,7 @@ class _ClassSheet extends StatelessWidget {
               child: Column(
                 children: [
                   // Everything the timetable response carries for this slot.
-                  DetailRow(label: 'Subject code', value: subject?.code),
+                  DetailRow(label: 'Subject code', value: subject?.portalCode ?? entry.subjectCode),
                   DetailRow(label: 'Short name', value: subject?.shortName),
                   DetailRow(label: 'Faculty', value: entry.facultyName),
                   DetailRow(label: 'Room', value: entry.room),

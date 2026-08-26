@@ -95,6 +95,7 @@ class _TodayScreenState extends State<TodayScreen> {
         child: RefreshIndicator(
           onRefresh: state.refresh,
           child: CustomScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
             slivers: [
               SliverToBoxAdapter(
                 child: Padding(
@@ -189,12 +190,6 @@ class _TodayScreenState extends State<TodayScreen> {
 
                     _AtRiskStrip(state: state),
 
-                    // The day's timeline is read off the timetable, which a
-                    // portal-login college does not publish. Left in, it would
-                    // say "No classes scheduled today" — which is a claim
-                    // about this student's week rather than about what Handy
-                    // can see for their college. See campus_features.dart, and
-                    // HomePage.tsx, which drops the same two cards.
                     if (features.hasTimetable) ...[
                       const _Label('Today'),
                       const SizedBox(height: 10),
@@ -493,12 +488,11 @@ class _AttendanceHero extends StatelessWidget {
                 ),
               ],
             ),
-            // A Spacer rather than a gap: this card is one face of a fixed-height
-            // pair (see _AttendanceCards), and whichever face is shorter would
-            // otherwise leave its slack in a heap at the bottom. Putting it
-            // above the bar keeps the bar and its footnote on the same line on
-            // both faces, so swiping moves the number and nothing else.
-            const Spacer(),
+            // A gap rather than a Spacer: when this Card sits directly inside a
+            // SliverList, a Spacer (Expanded) can cause the Column to misbehave
+            // under unbounded-height sliver constraints.  A fixed gap is safer
+            // and visually identical.
+            const SizedBox(height: 16),
             ClipRRect(
               borderRadius: BorderRadius.circular(999),
               child: LinearProgressIndicator(
@@ -651,7 +645,7 @@ class _NextClassCard extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           Text(
-            subject?.name ?? 'Class',
+            Subject.displayName(subject, fallbackName: block.first.subjectName, fallbackCode: block.first.subjectCode),
             style: TextStyle(
               fontSize: 19,
               fontWeight: FontWeight.w700,
@@ -1280,9 +1274,9 @@ class _TimelineRow extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              Expanded(
+                               Expanded(
                                 child: Text(
-                                  subject?.name ?? 'Class',
+                                   Subject.displayName(subject, fallbackName: entry.subjectName, fallbackCode: entry.subjectCode),
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: Theme.of(context).textTheme.titleMedium,

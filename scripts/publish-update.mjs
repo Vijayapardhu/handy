@@ -9,10 +9,10 @@ initializeApp({
 const db = getFirestore();
 const messaging = getMessaging();
 
-const version = process.argv[2] || '1.0.7';
+const version = process.argv[2] || '1.1.0';
 const platform = 'android';
 const downloadUrl = `https://github.com/Vijayapardhu/handy/releases/download/v${version}/app-release.apk`;
-const changelog = '• New DSA Roadmap — all 25 topics in order, tap one for an explanation + practice links\n• Time/space complexity now reads itself automatically, no button\n• Redesigned tabs, fixed platform cards, streak heatmap shows which platform you solved on';
+const changelog = '• AUS Campus Login — sign in with your portal credentials, attendance & timetable sync automatically\n• Subject codes shown in timetable (e.g. 2501UC13-Employability Skills - II)\n• Today screen rendering fixes — content now displays correctly\n• Auto-create accounts for new users on first sign-in\n• Profile photo pulled from AUS portal';
 const minSupportedVersion = '1.0.0';
 
 const now = new Date().toISOString();

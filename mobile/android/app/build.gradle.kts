@@ -21,7 +21,7 @@ plugins {
 
 android {
     namespace = "dev.vijayaapardhu.handy"
-    compileSdk = flutter.compileSdkVersion
+    compileSdk = 36
     // Pinned: several Firebase plugins require this NDK, and letting Flutter
     // pick means a clean checkout can resolve a different one.
     ndkVersion = "27.0.12077973"

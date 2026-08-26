@@ -360,7 +360,7 @@ class _MarkRow extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      showSubject ? (subject?.name ?? 'Class') : mark.status.label,
+                      showSubject ? Subject.displayName(subject) : mark.status.label,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontWeight: FontWeight.w600),

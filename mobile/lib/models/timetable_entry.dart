@@ -7,6 +7,8 @@ class TimetableEntry {
     required this.startTime,
     required this.endTime,
     required this.subjectId,
+    this.subjectName = '',
+    this.subjectCode = '',
     required this.facultyName,
     required this.room,
     required this.block,
@@ -25,6 +27,16 @@ class TimetableEntry {
   final String startTime; // "HH:mm"
   final String endTime;
   final String subjectId;
+
+  /// Display name carried from the portal timetable, used as a fallback when
+  /// [subjectId] does not resolve to a Subject doc (name mismatches between
+  /// the attendance profile and the timetable API).
+  final String subjectName;
+
+  /// The portal subject code (e.g. "2501UC13"), carried from the timetable API
+  /// so the UI can display it alongside [subjectName].
+  final String subjectCode;
+
   final String facultyName;
   final String? room;
 
@@ -49,6 +61,8 @@ class TimetableEntry {
       startTime: data['startTime'] as String? ?? '',
       endTime: data['endTime'] as String? ?? '',
       subjectId: data['subjectId'] as String? ?? '',
+      subjectName: data['subjectName'] as String? ?? '',
+      subjectCode: data['subjectCode'] as String? ?? '',
       facultyName: data['facultyName'] as String? ?? '',
       room: data['room'] as String?,
       block: data['block'] as String?,

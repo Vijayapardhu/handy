@@ -465,7 +465,7 @@ class _ClassRow extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(subject?.name ?? 'Class',
+                        Text(Subject.displayName(subject, fallbackName: entry.subjectName, fallbackCode: entry.subjectCode),
                             style: Theme.of(context).textTheme.titleMedium),
                         const SizedBox(height: 2),
                         Text(
@@ -487,7 +487,7 @@ class _ClassRow extends StatelessWidget {
                 spacing: 14,
                 runSpacing: 6,
                 children: [
-                  if (subject?.code.isNotEmpty == true) _Fact(icon: HugeIcons.strokeRoundedHashtag, text: subject!.code),
+                  if ((subject?.portalCode ?? entry.subjectCode).isNotEmpty) _Fact(icon: HugeIcons.strokeRoundedHashtag, text: subject?.portalCode ?? entry.subjectCode),
                   if (place.isNotEmpty) _Fact(icon: HugeIcons.strokeRoundedLocation01, text: place),
                   if (entry.facultyName.isNotEmpty)
                     _Fact(icon: HugeIcons.strokeRoundedUser, text: entry.facultyName),

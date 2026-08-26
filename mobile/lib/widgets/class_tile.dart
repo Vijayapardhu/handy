@@ -59,7 +59,7 @@ class ClassTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    subject?.name ?? 'Class',
+                    Subject.displayName(subject, fallbackName: entry.subjectName, fallbackCode: entry.subjectCode),
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   if (entry.facultyName.isNotEmpty)
